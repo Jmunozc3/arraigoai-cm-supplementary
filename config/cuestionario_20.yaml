@@ -1,0 +1,28 @@
+# Cuestionario de 20 ítems (Anexo B del TFG de Adrián; script 3, extraccion_gemini.py).
+# ESTADO: DEFINITIVO (decidido por el investigador el 2026-11-16, discrepancia #74): estas 20 preguntas son las
+# que se usan en el artículo; no se esperan las de Javier. Antes (2026-11-02) figuraban como provisionales
+# ("aproximación hasta que Javier consiga las originales", código del TFG).
+estado: definitivo
+fuente: "TFG Adrián González García, Anexo B / DIARIZACION/extraccion_gemini.py (PREGUNTAS_FORMULARIO)"
+# tipo_respuesta: categorica (comparación exacta tras normalizar) o libre (juez + revisión humana)
+items:
+  - {id: 1,  pregunta: "¿De qué país o región proviene?", tipo_respuesta: libre}
+  - {id: 2,  pregunta: "¿Cuál es su edad?", tipo_respuesta: categorica}
+  - {id: 3,  pregunta: "¿Cuál es su nivel de estudios?", tipo_respuesta: libre}
+  - {id: 4,  pregunta: "¿Cuál es su situación laboral actual?", tipo_respuesta: libre}
+  - {id: 5,  pregunta: "¿Cuánto tiempo lleva en España?", tipo_respuesta: categorica}
+  - {id: 6,  pregunta: "¿Por qué decidió emigrar?", tipo_respuesta: libre}
+  - {id: 7,  pregunta: "¿Tiene familia en España?", tipo_respuesta: categorica}
+  - {id: 8,  pregunta: "¿Tiene pareja o hijos?", tipo_respuesta: categorica}
+  - {id: 9,  pregunta: "¿Ha solicitado asilo político?", tipo_respuesta: categorica}
+  - {id: 10, pregunta: "¿Qué documentación tiene actualmente?", tipo_respuesta: libre}
+  - {id: 11, pregunta: "¿Ha recibido alguna ayuda social?", tipo_respuesta: libre}
+  - {id: 12, pregunta: "¿Tiene vivienda propia o alquilada?", tipo_respuesta: categorica}
+  - {id: 13, pregunta: "¿Estaría dispuesto a vivir en un pueblo pequeño?", tipo_respuesta: categorica}
+  - {id: 14, pregunta: "¿Tiene carnet de conducir?", tipo_respuesta: categorica}
+  - {id: 15, pregunta: "¿Qué tipo de trabajo busca?", tipo_respuesta: libre}
+  - {id: 16, pregunta: "¿Tiene experiencia laboral previa?", tipo_respuesta: categorica}
+  - {id: 17, pregunta: "¿Habla otros idiomas además del español?", tipo_respuesta: libre}
+  - {id: 18, pregunta: "¿Cuál es su situación económica actual?", tipo_respuesta: libre}
+  - {id: 19, pregunta: "¿Ha tenido dificultades de integración?", tipo_respuesta: libre}
+  - {id: 20, pregunta: "¿Qué factores considera más importantes para integrarse?", tipo_respuesta: libre}

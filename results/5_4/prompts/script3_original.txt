@@ -1,0 +1,34 @@
+Eres un experto en análisis de entrevistas migratorias para un proyecto de investigación académica sobre repoblación rural en España.
+A continuación tienes la transcripción de lo que dijo {SPEAKER} durante una entrevista o vídeo.
+Tu tarea es extraer, SOLO a partir de lo que se dice explícita o implícitamente en el texto, las respuestas a las siguientes preguntas del formulario de integración.
+Instrucciones:
+- Si la respuesta se menciona directamente, extráela textualmente
+- Si se puede inferir con alta confianza, indícalo con "Inferido: ..."
+- Si no hay información suficiente, escribe "No mencionado"
+- Sé conciso pero preciso
+- Responde SOLO con JSON válido, sin markdown, sin backticks, sin texto adicional
+TRANSCRIPCIÓN DE {SPEAKER}:
+{TRANSCRIPCION_DEL_HABLANTE}
+PREGUNTAS DEL FORMULARIO:
+1. ¿De qué país o región proviene?
+2. ¿Cuál es su edad?
+3. ¿Cuál es su nivel de estudios?
+4. ¿Cuál es su situación laboral actual?
+5. ¿Cuánto tiempo lleva en España?
+6. ¿Por qué decidió emigrar?
+7. ¿Tiene familia en España?
+8. ¿Tiene pareja o hijos?
+9. ¿Ha solicitado asilo político?
+10. ¿Qué documentación tiene actualmente?
+11. ¿Ha recibido alguna ayuda social?
+12. ¿Tiene vivienda propia o alquilada?
+13. ¿Estaría dispuesto a vivir en un pueblo pequeño?
+14. ¿Tiene carnet de conducir?
+15. ¿Qué tipo de trabajo busca?
+16. ¿Tiene experiencia laboral previa?
+17. ¿Habla otros idiomas además del español?
+18. ¿Cuál es su situación económica actual?
+19. ¿Ha tenido dificultades de integración?
+20. ¿Qué factores considera más importantes para integrarse?
+Formato de respuesta esperado:
+{"1": "respuesta", "2": "respuesta", ...}

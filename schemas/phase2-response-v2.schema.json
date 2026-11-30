@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "ItemRespuesta": {
+      "properties": {
+        "item_id": {
+          "description": "Número de la pregunta, de 1 a 20",
+          "title": "Item Id",
+          "type": "integer"
+        },
+        "respuesta": {
+          "description": "Respuesta extraída; vacía si no se menciona",
+          "title": "Respuesta",
+          "type": "string"
+        },
+        "tipo_evidencia": {
+          "description": "explicito: lo dice directamente; inferido: se deduce del contexto; no_mencionado: no hay información",
+          "enum": [
+            "explicito",
+            "inferido",
+            "no_mencionado"
+          ],
+          "title": "Tipo Evidencia",
+          "type": "string"
+        },
+        "cita": {
+          "description": "Fragmento literal de la transcripción que apoya la respuesta; vacío si no_mencionado",
+          "title": "Cita",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "respuesta",
+        "tipo_evidencia",
+        "cita"
+      ],
+      "title": "ItemRespuesta",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "respuestas": {
+      "description": "Exactamente 20 respuestas, una por pregunta, con item_id de 1 a 20",
+      "items": {
+        "$ref": "#/$defs/ItemRespuesta"
+      },
+      "title": "Respuestas",
+      "type": "array"
+    }
+  },
+  "required": [
+    "respuestas"
+  ],
+  "title": "Phase2ResponseV2",
+  "type": "object"
+}

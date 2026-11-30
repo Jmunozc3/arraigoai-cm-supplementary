@@ -1,0 +1,98 @@
+{
+  "$defs": {
+    "Segment": {
+      "properties": {
+        "timestamp_start": {
+          "description": "Tiempo de inicio del segmento (MM:SS o HH:MM:SS)",
+          "title": "Timestamp Start",
+          "type": "string"
+        },
+        "timestamp_end": {
+          "description": "Tiempo de fin del segmento (MM:SS o HH:MM:SS)",
+          "title": "Timestamp End",
+          "type": "string"
+        },
+        "speaker": {
+          "description": "Identificador del hablante (Ej: SPEAKER_01, SPEAKER_02)",
+          "title": "Speaker",
+          "type": "string"
+        },
+        "text": {
+          "description": "Texto transcrito en este segmento",
+          "title": "Text",
+          "type": "string"
+        },
+        "sentiment": {
+          "description": "Sentimiento predominante",
+          "enum": [
+            "POS",
+            "NEG",
+            "NEU"
+          ],
+          "title": "Sentiment",
+          "type": "string"
+        },
+        "sentiment_confidence": {
+          "description": "Confianza del sentimiento (0.0 a 100.0)",
+          "title": "Sentiment Confidence",
+          "type": "number"
+        },
+        "emotion": {
+          "description": "Emoción de Ekman dominante",
+          "enum": [
+            "Alegría",
+            "Tristeza",
+            "Enfado",
+            "Miedo",
+            "Sorpresa",
+            "Disgusto",
+            "Neutral"
+          ],
+          "title": "Emotion",
+          "type": "string"
+        },
+        "emotion_probability": {
+          "description": "Probabilidad de la emoción dominante (0.0 a 100.0)",
+          "title": "Emotion Probability",
+          "type": "number"
+        },
+        "keywords": {
+          "description": "Palabras clave de este segmento (máx 5)",
+          "items": {
+            "type": "string"
+          },
+          "title": "Keywords",
+          "type": "array"
+        }
+      },
+      "required": [
+        "timestamp_start",
+        "timestamp_end",
+        "speaker",
+        "text",
+        "sentiment",
+        "sentiment_confidence",
+        "emotion",
+        "emotion_probability",
+        "keywords"
+      ],
+      "title": "Segment",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "segments": {
+      "description": "Lista de todos los segmentos transcritos y analizados cronológicamente.",
+      "items": {
+        "$ref": "#/$defs/Segment"
+      },
+      "title": "Segments",
+      "type": "array"
+    }
+  },
+  "required": [
+    "segments"
+  ],
+  "title": "Phase1Response",
+  "type": "object"
+}

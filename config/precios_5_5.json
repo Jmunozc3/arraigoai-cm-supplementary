@@ -1,0 +1,29 @@
+{
+  "_nota": "Precios usados por scripts/perf_5_5.py. USD. Consultados el 2026-11-15. No inventar: si se cambia un valor, cambiar también la fuente y la fecha.",
+  "gemini": {
+    "fuente": "https://ai.google.dev/gemini-api/docs/pricing (redirige a aistudio.google.com/docs/pricing), pestaña Standard, nivel de pago; leído el 2026-11-15",
+    "nota_audio": "La página no da precio aparte para audio en 3.6/3.8 Flash: una sola tarifa de entrada para todas las modalidades.",
+    "nota_salida": "El precio de salida incluye los tokens de razonamiento (thinking).",
+    "escenarios": {
+      "introductorio_hasta_2026-12-31": {
+        "entrada_usd_por_M": 0.75,
+        "salida_usd_por_M": 3.75
+      },
+      "estandar_desde_2027-01-01": {
+        "entrada_usd_por_M": 1.5,
+        "salida_usd_por_M": 7.5
+      }
+    },
+    "aplica_a": [
+      "gemini-3.6-flash",
+      "gemini-3.8-flash"
+    ]
+  },
+  "gpu_usd_por_hora": {
+    "verificado": "parcial",
+    "fuente": "https://cloud.google.com/products/compute/pricing/accelerator-optimized (Compute Engine, VM aceleradora, bajo demanda): g2-standard-4 (1x NVIDIA L4, 4 vCPU, 16 GiB) = $0.706832276/h. Leído el 2026-11-22 en el extracto del buscador de la propia página oficial; la página no se pudo descargar directamente (se carga con JavaScript), así que la región exacta no está confirmada (la página muestra por defecto una región de EE. UU.). Decisión del investigador del 2026-11-22: usar el precio público de Google Cloud, en USD (#81).",
+    "L4": 0.7068,
+    "T4": 0.35,
+    "nota_T4": "Sin verificar (resultado de búsqueda del 15-11, solo la GPU, región us-west8). Solo se usa como referencia del 5.3, no en la Tabla 5."
+  }
+}

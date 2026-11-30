@@ -1,0 +1,15 @@
+{
+ "descripcion": "Mapeo común aplicado igual a la Vía A, la Vía B, los datasets y las anotaciones humanas. Clases canónicas = etiquetas de la Vía B (Phase1Response).",
+ "polaridad": {
+  "canonicas": ["POS", "NEU", "NEG"],
+  "orden_ordinal": ["NEG", "NEU", "POS"],
+  "via_a_pysentimiento": {"POS": "POS", "NEU": "NEU", "NEG": "NEG"},
+  "tass2020_gold": {"P": "POS", "NEU": "NEU", "N": "NEG"},
+  "nlptown_estrellas": {"1 star": "NEG", "2 stars": "NEG", "3 stars": "NEU", "4 stars": "POS", "5 stars": "POS"}
+ },
+ "emocion": {
+  "canonicas": ["Alegría", "Tristeza", "Enfado", "Miedo", "Sorpresa", "Disgusto", "Neutral"],
+  "via_a_pysentimiento_y_emoevent": {"joy": "Alegría", "sadness": "Tristeza", "anger": "Enfado", "fear": "Miedo",
+                                     "surprise": "Sorpresa", "disgust": "Disgusto", "others": "Neutral"}
+ }
+}
