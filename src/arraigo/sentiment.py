@@ -39,7 +39,7 @@ def _chunks(text, tokenizer, max_tokens):
 def _predict(analyzer, texts, batch_size):
     tok = analyzer.tokenizer
     max_tokens = min(getattr(tok, "model_max_length", 128), 512) - 2
-    # owner conserva el vínculo con el texto original para reagrupar predicciones después del procesamiento por lotes.
+    # owner indica de qué texto salió cada fragmento, para reunir sus predicciones al final.
     pieces, owner = [], []
     for i, t in enumerate(texts):
         ch = _chunks(t, tok, max_tokens) if len(tok.tokenize(t)) > max_tokens else [t]
@@ -54,7 +54,7 @@ def _predict(analyzer, texts, batch_size):
             probas[i] = {k: p.get(k, 0.0) + v for k, v in out.probas.items()}
             n_pieces[i] += 1
     res = []
-    # Cada trozo aporta el mismo peso al promedio que determina la etiqueta del texto completo.
+    # Promediamos los fragmentos con el mismo peso para etiquetar el texto entero.
     for p, n in zip(probas, n_pieces):
         avg = {k: v / n for k, v in p.items()}
         res.append((max(avg, key=avg.get), avg, n))

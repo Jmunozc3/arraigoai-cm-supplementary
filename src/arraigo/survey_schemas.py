@@ -50,7 +50,7 @@ def validate_v2(text, finish_reason=None):
     except ValidationError as e:
         enum = any(err.get("type") in ("literal_error", "enum") for err in e.errors())
         return False, "enum_invalido" if enum else "esquema_invalido", None
-    # Además de validar los tipos, se exige una respuesta por cada ID del cuestionario.
+    # Pydantic comprueba los tipos. Aquí verificamos que cada pregunta tenga una sola respuesta.
     ids = [r.item_id for r in parsed.respuestas]
     if len(ids) != N_ITEMS or sorted(ids) != list(range(1, N_ITEMS + 1)):
         return False, "n_items_incorrecto", None

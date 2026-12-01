@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-# Parches del original (zona de parches del script 1)
+# Parches de compatibilidad que ya usaba el script 1.
 if not hasattr(np, "NaN"):
     np.NaN = np.nan
 import torchaudio  # noqa: E402
@@ -91,7 +91,7 @@ def run(audio_path, out_dir, model_name="large-v3", device="cuda", compute_type=
 
     audio = whisperx.load_audio(str(audio_path))
 
-    # --- 1. Transcripción ---
+    # Transcripción
     perf.reset_vram_peak()
     with perf.timed() as t:
         model = whisperx.load_model(model_name, device, compute_type=compute_type, language=language)
@@ -115,13 +115,13 @@ def run(audio_path, out_dir, model_name="large-v3", device="cuda", compute_type=
     meta["tiempos_s"]["alineacion"] = t["s"]
     perf.log(experimento, "asr_alineacion", uri, t["s"], dur, dispositivo=device)
 
-    # --- 3. Diarización ---
+    # Diarización
     turns = []
     if diarize:
         from whisperx.diarize import DiarizationPipeline
         token = hf_token or os.environ["HF_TOKEN"]
         kw = {}
-        # Los dos límites iguales representan la condición experimental con número de hablantes conocido.
+        # Si conocemos el número de hablantes, fijamos el mínimo y el máximo al mismo valor.
         if num_speakers:
             kw = {"min_speakers": num_speakers, "max_speakers": num_speakers}
         else:
@@ -144,7 +144,7 @@ def run(audio_path, out_dir, model_name="large-v3", device="cuda", compute_type=
         turns = [(float(r.start), float(r.end), str(r.speaker)) for r in diarize_segments.itertuples()]
         write_rttm(turns, uri, out_dir / f"{uri}.rttm")
 
-    # El JSON conserva las marcas temporales y etiquetas que reutilizan la fusión visual y el cuestionario.
+    # La fusión visual y el cuestionario reutilizan estos tiempos y etiquetas del JSON.
     segments = []
     for s in result["segments"]:
         segments.append({

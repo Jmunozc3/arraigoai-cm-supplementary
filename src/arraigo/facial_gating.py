@@ -44,7 +44,7 @@ MODELOS = ["VGG-Face", "Facenet512", "ArcFace"]
 DETECTORES = ["opencv", "retinaface"]
 
 
-# ---------------------------------------------------------------- 1. fotogramas
+# Extracción de fotogramas
 def extraer_frames(video_path, frames_dir, fps_objetivo=1.0, ancho=480, calidad=85):
     """Réplica de `extraer_frames` de Isaac (Anexo 8.1.1). Devuelve un DataFrame (segundo, frame_num, archivo)
     y lo guarda en frames_dir/frames.csv. `archivo` es relativo a frames_dir.
@@ -86,7 +86,7 @@ def subconjunto_fps(frames_df, fps_objetivo, fps_base=1.0):
     return orden.iloc[::paso].reset_index(drop=True)
 
 
-# ---------------------------------------------------------------- 2. línea base (a)
+# Línea base (a)
 def baseline_isaac(frames_df, frames_dir):
     """Configuración (a): sin filtro, enforce_detection=False, detector por defecto, resultado[0]."""
     from deepface import DeepFace
@@ -110,7 +110,7 @@ def baseline_isaac(frames_df, frames_dir):
     return pd.DataFrame(filas)
 
 
-# ---------------------------------------------------------------- 3. todas las caras
+# Detección y análisis de todas las caras
 def _modelos(nombres):
     from deepface.modules import modeling
     rec = {m: modeling.build_model(task="facial_recognition", model_name=m) for m in nombres}
@@ -184,7 +184,7 @@ def analizar_caras(frames_df, frames_dir, detector, modelos=MODELOS, anti_spoofi
     return pd.DataFrame(filas), mats, t
 
 
-# ---------------------------------------------------------------- 4. filtro
+# Verificación de identidad
 def distancia_coseno(A, B):
     """Matriz de distancias coseno (1 - similitud) entre filas de A (n x d) y B (m x d)."""
     A = np.asarray(A, np.float64)
@@ -240,7 +240,7 @@ def decidir_solo_detector(caras_df):
     return pd.DataFrame(filas).sort_values("segundo", kind="stable").reset_index(drop=True)
 
 
-# ---------------------------------------------------------------- 4b. seguimiento entre segundos (tracking)
+# Seguimiento dentro de cada plano
 CORTE_DIF, SEGUIMIENTO_IOU = 28.0, 0.5
 # CORTE_DIF: diferencia media absoluta (0-255) entre fotogramas consecutivos en gris a 64x36. Calibrado mirando 22
 # pares de fotogramas de la zona 15-40 (hasta 28: mismo plano con movimiento/zoom; desde 29: corte). La primera
@@ -291,7 +291,7 @@ def seguir_sujeto(caras_df, verificada, cortes, iou_min=SEGUIMIENTO_IOU):
         caja = None
         for i in rango:
             g = por_frame.get(arch[i])
-            # ¿se rompe la cadena al entrar en este fotograma? (corte entre i-1 e i al avanzar; entre i e i+1 al retroceder)
+            # Al cambiar de plano se pierde la pista. El índice del corte depende del sentido del recorrido.
             roto = corte[i] if paso == 1 else (i + 1 < len(arch) and corte[i + 1])
             if roto:
                 caja = None
@@ -316,7 +316,7 @@ def seguir_sujeto(caras_df, verificada, cortes, iou_min=SEGUIMIENTO_IOU):
     return estado
 
 
-# ---------------------------------------------------------------- 5. sincronización
+# Sincronización con la transcripción
 def fusion_idxmin(segmentos, frames_dec, col_inicio="inicio"):
     """Isaac: (df_frames["segundo"] - seg["segundo_inicio"]).abs().idxmin(), sobre TODOS los fotogramas
     de frames_dec (con o sin cara aceptada). Devuelve, por segmento, la decisión y emoción heredadas."""
@@ -355,7 +355,7 @@ def fusion_intervalo(segmentos, frames_dec, validas=("sujeto", "aceptado"), tole
     return pd.concat([segmentos.reset_index(drop=True), pd.DataFrame(out)], axis=1)
 
 
-# ---------------------------------------------------------------- entrada/salida
+# Lectura y escritura de detecciones
 def guardar_caras(out_dir, detector, caras_df, mats, modelos=MODELOS):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -363,7 +363,7 @@ def guardar_caras(out_dir, detector, caras_df, mats, modelos=MODELOS):
         np.save(out_dir / f"emb_{detector}_{m}.npy", mats[m])
     tmp = out_dir / f".faces_{detector}.csv.tmp"
     caras_df.to_csv(tmp, index=False)
-    os.replace(tmp, out_dir / f"faces_{detector}.csv")  # el CSV marca "terminado": se escribe el último
+    os.replace(tmp, out_dir / f"faces_{detector}.csv")  # Escribimos el CSV al final para marcar que la salida está completa.
 
 
 def cargar_caras(out_dir, detector, modelos=MODELOS):

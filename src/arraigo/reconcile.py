@@ -47,7 +47,7 @@ def reconcile_embeddings(turns, audio_path, n_speakers=None, threshold=0.7, min_
     inf = Inference(model, window="whole", device=torch.device(device))
     from pyannote.audio.core.io import Audio
     dur = Audio().get_duration(audio_path)  # Gemini puede dar un fin de turno unas centésimas más allá del audio
-    # Las etiquetas de Gemini tienen alcance por bloque. Primero se agrupan los turnos por bloque y etiqueta.
+    # La misma etiqueta puede nombrar a personas distintas en dos bloques. Agrupamos dentro de cada bloque.
     groups = {}
     for t in turns:
         if t["end"] - t["start"] >= min_dur:
@@ -62,7 +62,7 @@ def reconcile_embeddings(turns, audio_path, n_speakers=None, threshold=0.7, min_
                 ws.append(t["end"] - t["start"])
         if vecs:
             labels.append(lab)
-            # Los turnos más largos tienen mayor peso en la representación de esa etiqueta de bloque.
+            # Damos más peso a los turnos largos al promediar sus embeddings.
             embs.append(np.average(vecs, axis=0, weights=ws))
     if len(labels) < 2:
         return turns, {}, {"nota": "menos de 2 grupos con embedding; sin cambios"}
@@ -71,7 +71,7 @@ def reconcile_embeddings(turns, audio_path, n_speakers=None, threshold=0.7, min_
     cl = AgglomerativeClustering(n_clusters=k, distance_threshold=None if k else threshold,
                                  metric="cosine", linkage="average").fit(X)
     mapping = {lab: f"G{c:02d}" for lab, c in zip(labels, cl.labels_)}
-    # pares (bloque, etiqueta) sin embedding (solo turnos < min_dur): se quedan con su etiqueta de bloque
+    # Si todos los turnos son demasiado cortos para extraer un embedding, conservamos la etiqueta del bloque.
     for t in turns:
         mapping.setdefault(block_label(t), block_label(t))
     return relabel(turns, mapping), mapping, {"n_grupos": len(labels), "n_clusters": int(cl.n_clusters_),

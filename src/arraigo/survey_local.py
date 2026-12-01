@@ -67,7 +67,7 @@ def run(llm, config, eid, cache_segments, reps=5):
     from importlib.metadata import version
     tok = llm.get_tokenizer()
     transcript = transcript_from_cache(cache_segments)
-    # Reserva espacio para las instrucciones y para la respuesta antes de calcular el presupuesto de la transcripción.
+    # Dejamos sitio para las instrucciones y la salida. El espacio restante se usa para la transcripción.
     prompt_overhead = len(tok.encode(fase2_v2(""))) + 200
     budget = MAX_MODEL_LEN - MAX_TOKENS - prompt_overhead
     n_tok = len(tok.encode(transcript))

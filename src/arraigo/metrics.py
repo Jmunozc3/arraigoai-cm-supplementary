@@ -10,7 +10,7 @@ import unicodedata
 
 import numpy as np
 
-# ---------------------------------------------------------------- texto ----
+# Normalización y errores de texto
 _THOUSANDS = re.compile(r"\b\d{1,3}(?:\.\d{3})+\b")   # 1.000.000 (millares con punto)
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _NOT_WORD = re.compile(r"[^\w\s]|_", re.UNICODE)       # \w conserva á, é, ñ, ü...
@@ -90,7 +90,7 @@ def wer_detail_masked(utt_texts, hyp, excluded):
     return {"N": n, "S": S, "D": D, "I": I, "wer": (S + D + I) / n if n else float("nan"),
             "enunciados_excluidos": len(set(excluded))}
 
-# ----------------------------------------------------------- diarización ----
+# Errores de diarización
 def load_rttm(path):
     """RTTM -> {uri: pyannote.core.Annotation}."""
     from pyannote.core import Annotation, Segment
@@ -117,7 +117,7 @@ def annotation_from_turns(turns, uri):
 def der_detail(reference, hypothesis, collar=0.25, skip_overlap=True, uem=None):
     """Componentes del DER para un archivo. collar = tolerancia a cada lado (s)."""
     from pyannote.metrics.diarization import DiarizationErrorRate
-    # pyannote recibe el ancho total de la ventana. El protocolo expresa la tolerancia a cada lado.
+    # Duplicamos el collar porque pyannote espera el ancho total y el protocolo indica la tolerancia por lado.
     m = DiarizationErrorRate(collar=2 * collar, skip_overlap=skip_overlap)
     comp = m(reference, hypothesis, uem=uem, detailed=True)
     total = comp["total"]
@@ -126,7 +126,7 @@ def der_detail(reference, hypothesis, collar=0.25, skip_overlap=True, uem=None):
             "der": (comp["false alarm"] + comp["missed detection"] + comp["confusion"]) / total if total else float("nan")}
 
 
-# ------------------------------------------------------------ estadística ----
+# Resúmenes y pruebas estadísticas
 def pooled(rows, kind):
     """Tasa agregada (micro) sobre archivos: errores totales / referencia total."""
     if kind == "wer":

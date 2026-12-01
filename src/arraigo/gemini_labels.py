@@ -19,10 +19,10 @@ from arraigo import perf
 from arraigo.instructions import instruction
 from arraigo.gemini_agentic import MODEL
 
-# Decisión del investigador (2026-11-05): gemini-3.8-flash (el del 5.1) estaba saturado en el nivel gratuito
-# (503/504 incluso con llamadas mínimas); gemini-3.6-flash respondía con normalidad. Ver discrepancia #40.
+# El 2026-11-05, gemini-3.8-flash devolvía 503 o 504 en el nivel gratuito hasta con peticiones mínimas.
+# En esta prueba usamos gemini-3.6-flash, que seguía respondiendo (#40).
 MODEL_5_2 = "gemini-3.6-flash"
-BATCH = 200  # 2026-11-06: 50 -> 100 -> 200 para gastar menos cuota gratuita (discrepancias #41 y #42)
+BATCH = 200  # Subimos de 50 a 100 y luego a 200 para ahorrar cuota (#41 y #42, 2026-11-06).
 TEMPERATURE = 0.1
 MIN_INTERVAL_S = 13  # <= 5 peticiones/min, por debajo del límite por minuto del nivel gratuito
 SENT = ("POS", "NEG", "NEU")
@@ -93,16 +93,15 @@ def classify_batch(client, items, model=MODEL_5_2, temperature=TEMPERATURE, max_
         rec.setdefault("finish_reasons", []).append(str(getattr(cand, "finish_reason", None)))
         pf = getattr(r, "prompt_feedback", None)
         rec.setdefault("block_reasons", []).append(str(getattr(pf, "block_reason", None)) if pf else None)
-        if not r.text:  # respuesta vacía: reintentar el mismo lote igual no sirve y gasta cuota
+        if not r.text:  # Si la respuesta viene vacía, revisamos el motivo antes de gastar otra llamada.
             rec["respuestas_invalidas"] += 1
             reason = f"{rec['finish_reasons'][-1]} {rec['block_reasons'][-1]}".upper()
             rec["motivos_invalidas"].append(f"respuesta vacía: finish={rec['finish_reasons'][-1]}, block={rec['block_reasons'][-1]}")
-            # PROHIBITED_CONTENT no depende de los umbrales configurables: el reintento relajado no sirve (3 casos
-            # comprobados, #56 y #57) y gasta cuota; con la aprobación del investigador (12-11) se omite.
+            # Cambiar los umbrales tampoco desbloqueó PROHIBITED_CONTENT en tres casos (#56 y #57).
+            # Desde el 12 de noviembre se omite ese reintento por acuerdo con el investigador.
             if any(k in reason for k in SAFETY_MARKERS) and "PROHIBITED_CONTENT" not in reason \
                     and not rec.get("filtros_relajados"):
-                # Decisión del investigador (2026-11-06, discrepancia #43): solo si el motivo registrado es de
-                # seguridad, se repite UNA vez el lote con los filtros en BLOCK_NONE.
+                # El protocolo del 6 de noviembre permite un solo reintento con BLOCK_NONE si el motivo fue de seguridad (#43).
                 config = types.GenerateContentConfig(response_mime_type="application/json", response_schema=LabelResponse,
                                                      temperature=temperature, safety_settings=_relaxed_safety())
                 rec["filtros_relajados"] = True

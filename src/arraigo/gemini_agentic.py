@@ -38,7 +38,7 @@ REQUEST_TIMEOUT_S = 600  # 10 min: el bloque más lento medido tardó ~4 min
 AUDIO_TOKENS_PER_S = 32  # tasa documentada por Google para audio en Gemini; verificar con count_tokens
 
 
-# --- Esquemas idénticos a los del script 5 ---
+# Esquemas del script 5
 class Segment(BaseModel):
     timestamp_start: str = Field(description="Tiempo de inicio del segmento (MM:SS o HH:MM:SS)")
     timestamp_end: str = Field(description="Tiempo de fin del segmento (MM:SS o HH:MM:SS)")
@@ -100,7 +100,7 @@ def to_turns(segments):
         if a is None or b is None or b < a:
             bad += 1
             continue
-        if b == a:  # resolución de 1 s: un segmento "0:12-0:12" dura <1 s; se le da 1 s
+        if b == a:  # Las marcas tienen resolución de un segundo. Si coinciden, damos al segmento un segundo de duración.
             b = a + 1.0
         turns.append({"start": a, "end": b, "speaker": s.get("speaker"), "text": s.get("text", ""),
                       "bloque": s.get("_bloque")})
@@ -157,7 +157,7 @@ def run(audio_path, out_dir, model=MODEL, chunk_min=CHUNK_MIN, temperature=0.1, 
 
     from google import genai
     from google.genai import types
-    # lee GEMINI_API_KEY del entorno; timeout por petición para que no se cuelgue indefinidamente
+    # El cliente toma GEMINI_API_KEY del entorno y aplica el límite de tiempo a cada petición.
     client = genai.Client(http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_S * 1000))
 
     with perf.timed() as t:
@@ -172,7 +172,7 @@ def run(audio_path, out_dir, model=MODEL, chunk_min=CHUNK_MIN, temperature=0.1, 
     raw_dir = out_dir / f"{uri}_raw"
     raw_dir.mkdir(exist_ok=True)
     blocks_log, all_segments = [], []
-    # Se referencia el mismo archivo subido en cada petición. El prompt delimita la ventana de análisis.
+    # Reutilizamos el audio subido. Cada petición indica qué tramo debe procesarse.
     for bi in range(n_blocks(dur, chunk_min)):
         start_min, end_min = bi * chunk_min, (bi + 1) * chunk_min
         rec = {"bloque": bi, "inicio_min": start_min, "fin_min": end_min}
@@ -197,7 +197,7 @@ def run(audio_path, out_dir, model=MODEL, chunk_min=CHUNK_MIN, temperature=0.1, 
                     pf = getattr(resp, "prompt_feedback", None)  # motivo si la petición se bloquea (#56)
                     rec["block_reason"] = str(getattr(pf, "block_reason", None)) if pf else None
                 except DailyQuotaExhausted:
-                    # no es un fallo del modelo: se guardan los bloques ya hechos para reutilizarlos al reanudar (#52)
+                    # Si se agota la cuota, guardamos los bloques completos para reanudar más tarde (#52).
                     (out_dir / f"{uri}_parcial.json").write_text(json.dumps(
                         {"meta": {"modelo": model, "temperature": temperature, "chunk_min": chunk_min,
                                   "bloques": blocks_log}}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -205,7 +205,7 @@ def run(audio_path, out_dir, model=MODEL, chunk_min=CHUNK_MIN, temperature=0.1, 
                 except Exception as e:  # error de API: se registra y se sigue
                     text, rec["error_api"] = "", repr(e)
             rec["segundos"] = t["s"]
-        # Se conserva el texto literal de cada respuesta, incluso si el JSON no se puede leer.
+        # Guardamos el texto original para poder revisar también las respuestas con JSON inválido.
         (raw_dir / f"bloque_{bi:02d}.json").write_text(text, encoding="utf-8")
         try:
             segs = json.loads(text).get("segments", []) if text else []

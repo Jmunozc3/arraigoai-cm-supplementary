@@ -19,11 +19,11 @@ from arraigo.survey_prompts import fase2_v2, script3, transcript_by_speaker
 from arraigo.survey_schemas import Phase2ResponseV2, validate_script3, validate_v2
 
 RAW = Path("results/5_4/raw")
-# Decisión del investigador (2026-11-13, discrepancia #59): la Vía B del 5.4 usa gemini-3.6-flash (el modelo del 5.2),
-# cuya cuota diaria queda libre al terminar el 5.2. gemini-3.7-flash (#53) resultó ser un alias de 3.8 y compartía cuota con el 5.1.
+# Reutilizamos gemini-3.6-flash cuando termina el 5.2 y queda libre su cuota (#59, 2026-11-13).
+# El alias 3.7 usaba el modelo 3.8 y compartía cuota con el 5.1 (#53).
 MODEL = "gemini-3.6-flash"
 T_F2 = 0.3
-# Marcas de error transitorio en el repr de la excepción guardado en error_api
+# Buscamos estas señales de fallos transitorios en el texto guardado en error_api.
 TRANSIENT = ("ServerError(", "Timeout", "ConnectError", "RemoteProtocolError", "429 RESOURCE_EXHAUSTED")
 
 
@@ -115,7 +115,7 @@ def run_b1(client, audio, eid, k):
     p1 = phase1_blocks(audio, out_dir, model=MODEL, experimento="5_4_B1",
                        reuse=_partial_blocks(out_dir, eid) or _blocks_from_failed_attempt(out_dir, eid))
     blocks = p1["meta"]["bloques"]
-    # La ejecución completa exige que todos los bloques sean válidos aunque la fase 2 produzca JSON correcto.
+    # Un JSON correcto en la fase 2 no compensa un bloque incompleto en la fase 1.
     f1_ok = all(b.get("json_valido") and not b.get("error_api") for b in blocks)
     rec, items = _phase2(client, _transcript_from_phase1(p1["segments"]), eid, "B1")
     fail = "" if f1_ok and rec["valido"] else ("fase1:" + ",".join(
@@ -204,8 +204,8 @@ def run_config(config, eid, k, audio=None, cache_segments=None, client=None):
     res.update(entrevista=eid, rep=k, modelo=MODEL)
     text = json.dumps(res, ensure_ascii=False, indent=1)
     if any(m in text for m in TRANSIENT):
-        # Error del servicio (saturación, timeout, red), no del modelo: no cuenta en la validez del JSON. Se archiva
-        # para medir la disponibilidad (5.5) y la ejecución se repite más tarde (discrepancia #54).
+        # Archivamos los fallos de servicio para medir disponibilidad en el 5.5 y reintentarlos más tarde (#54).
+        # La saturación, los tiempos de espera y los fallos de red quedan fuera del cálculo de validez JSON.
         arch = RAW / "intentos_error_servicio" / config / eid
         arch.mkdir(parents=True, exist_ok=True)
         (arch / f"rep{k}_{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(text, encoding="utf-8")

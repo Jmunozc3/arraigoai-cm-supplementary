@@ -36,7 +36,7 @@ def log(experimento, etapa, archivo, segundos, duracion_audio_s="", tokens_entra
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
-    # El factor de tiempo real compara segundos de cómputo y segundos de audio.
+    # Medimos cuántos segundos de cómputo requiere un segundo de audio.
     rtf = round(segundos / duracion_audio_s, 4) if duracion_audio_s else ""
     with path.open("a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
