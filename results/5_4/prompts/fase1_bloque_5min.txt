@@ -1,9 +1,0 @@
-Eres un experto en lingüística trabajando para el proyecto ArraigoAI-CM. Escucha este audio y céntrate ÚNICAMENTE en el fragmento que va desde el minuto 0:00 hasta el minuto 5:00. IMPORTANTE: Si en el intervalo de 0:00 a 5:00 el audio ya ha terminado o solo hay silencio, DEBES devolver una lista de 'segments' completamente vacía []. No transcribas otras partes del audio.
-
-Para este fragmento de tiempo, realiza las siguientes tareas y devuelve el resultado ESTRICTAMENTE en el formato JSON definido:
-1. Transcribe el audio en español.
-2. Identifica a los hablantes (SPEAKER_01, SPEAKER_02, etc.).
-3. Genera timestamps precisos relativos al inicio del audio.
-4. Analiza el sentimiento (POS, NEG, NEU) y da un score de confianza (0-100).
-5. Analiza las emociones de Ekman dominantes y probabilidad (0-100).
-6. Extrae hasta 5 palabras clave por segmento.
