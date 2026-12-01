@@ -39,8 +39,7 @@ def interviewee_answers(r):
     """B3 devuelve un JSON por hablante: se toma el hablante con más palabras transcritas (la persona entrevistada)."""
     if r.get("config") != "B3":
         return r.get("respuestas")
-    # Corregido el 2026-11-22 (#77): antes contaba las palabras de la RESPUESTA de Gemini (rec["texto"]), no las de la
-    # transcripción del hablante en la caché de la Vía A, como dice este docstring.
+    # Para elegir al hablante, contamos las palabras de la transcripción guardada por la Vía A (#77, 2026-11-22).
     segs = json.loads((RAW / "via_a_asr" / f"{r['entrevista']}.json").read_text(encoding="utf-8"))["segments"]
     palabras = Counter()
     for s in segs:
@@ -217,7 +216,7 @@ def accuracy(by):
                 else:
                     ok = judge.get((cfg, eid, r["rep"], i))
                 if ok is None:
-                    continue  # ítem libre sin veredicto del juez todavía
+                    continue  # Falta el veredicto para esta respuesta abierta.
                 acc[eid]["exactitud_explicitas" if g["tipo_evidencia"] == "explicito" else "inferencias_validas"].append(ok)
         for eid, d in acc.items():
             per_int.append({"config": cfg, "entrevista": eid,
@@ -230,7 +229,7 @@ def accuracy(by):
         rows = [r for r in per_int if r["config"] == cfg]
         if not rows:
             continue
-        # Cada entrevista aporta una tasa por métrica y es la unidad de remuestreo del intervalo.
+        # Remuestreamos entrevistas completas. Cada una aporta una tasa por métrica.
         out = {"config": cfg, "n_entrevistas": len(rows)}
         for m in ("exactitud_explicitas", "inferencias_validas", "especificidad"):
             v = np.array([r[m] for r in rows if m in r])

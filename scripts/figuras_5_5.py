@@ -30,7 +30,7 @@ def ejes(ax, eje="x"):
     ax.tick_params(length=0); ax.grid(axis=eje, color=GRID, lw=0.8); ax.set_axisbelow(True)
 
 
-# --- Figura A: latencia total por configuración, partida en GPU y API
+# Figura A. Latencia por configuración, con GPU y API por separado.
 fig, ax = plt.subplots(figsize=(9, 3.6))
 for y, c in zip(ys, CFG):
     g, a = float(T5[c]["parte_gpu_s_por_min_mediana"]), float(T5[c]["parte_api_s_por_min_mediana"])
@@ -47,7 +47,7 @@ fig.text(0.01, -0.02, "Vía A: transcripción + alineación + diarización + LLM
          "La API incluye las esperas por reintentos. Barras: medianas por etapa; cifra: mediana del total por entrevista.", fontsize=8, color=INK2)
 fig.tight_layout(); fig.savefig(OUT / "figA_latencia_total.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
-# --- Figura B: coste por hora de entrevista (tarifa actual y estándar 2027)
+# Figura B. Coste por hora de entrevista con las dos tarifas del estudio.
 fig, ax = plt.subplots(figsize=(9, 3.6))
 for y, c in zip(ys, CFG):
     i, s = float(T5[c]["usd_hora_intro_mediana"]), float(T5[c]["usd_hora_std_mediana"])
@@ -68,7 +68,7 @@ fig.text(0.01, -0.02, "Vía A: solo segundos de GPU a 0,7068 USD/h (g2-standard-
          "Vía B: tokens de entrada y salida (incl. razonamiento) más la GPU del ASR en B2/B3.", fontsize=8, color=INK2)
 fig.tight_layout(); fig.savefig(OUT / "figB_coste.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
-# --- Figura C: memoria de GPU del LLM (pesos frente a la reserva de vLLM)
+# Figura C. Memoria de los pesos y memoria reservada por vLLM.
 pesos = {}
 for f, m in (("log_vram_A1A3_colab.txt", "Llama-3.1-8B"), ("log_vram_A2_colab.txt", "Mistral-7B")):
     pesos[m] = float(re.search(r"Model loading took ([\d.]+) GiB", (R5 / f).read_text(encoding="utf-8")).group(1))
@@ -88,7 +88,7 @@ ax.legend(handles=[Patch(color=AZUL, label="Pesos del modelo (bf16)"), Patch(col
           loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=2, frameon=False)
 fig.tight_layout(); fig.savefig(OUT / "figC_vram.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
-# --- Figura D: calidad frente a coste (especificidad del 5.4 vs USD/h)
+# Figura D. Especificidad del apartado 5.4 frente al coste en USD/h.
 fig, ax = plt.subplots(figsize=(7.5, 4.2))
 off = {"A1": (8, -12), "A2": (8, 4), "A3": (8, -4), "B1": (-10, -14), "B2": (8, 4), "B3": (8, -12), "B4": (8, 2)}
 for c in CFG:

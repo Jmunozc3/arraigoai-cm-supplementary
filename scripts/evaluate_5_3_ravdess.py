@@ -42,7 +42,7 @@ B, SEMILLA = 1000, 20261115
 def cargar(det):
     f = pd.read_csv(RAW / f"faces_{det}.csv")
     f = f[f["face_idx"] >= 0].copy()
-    # una cara por fotograma: la mayor (en RAVDESS solo hay un actor; se comprueba)
+    # RAVDESS tiene un actor por clip. Si hay varias detecciones, nos quedamos con la cara más grande.
     f["area"] = f["w"] * f["h"]
     f = f.sort_values("area", ascending=False).drop_duplicates("archivo").sort_index()
     f["verdad"] = f["emocion"].map(MAP)
@@ -100,7 +100,7 @@ def emocion():
                               "azar_clase_mayoritaria": float(dd["verdad"].value_counts(normalize=True).iloc[0])})
                 if unidad == "clip_media_prob" and variante == "calm_excluido":
                     mats[det] = confusion_matrix(dd["verdad"], dd["pred"], labels=EMO7)
-        # distribución de emociones predichas (todas las sondas), para ver sesgos (p. ej. hacia sad/neutral)
+        # Contamos las predicciones de todas las sondas para ver si el modelo favorece alguna emoción.
         dist = f["pred"].value_counts(normalize=True).reindex(EMO7).fillna(0)
         filas.append({"detector": det, "unidad": "distribucion_predicha_fotogramas", "variante": "todas",
                       "n": len(f), **{f"recall_{e}": float(dist[e]) for e in EMO7}})
@@ -132,7 +132,7 @@ def puntuaciones(det, modelo):
     X = emb[f["emb_row"].to_numpy()]
     X = X / np.linalg.norm(X, axis=1, keepdims=True)
     f = f.reset_index(drop=True)
-    # Se separan los fotogramas de referencia (neutral/calm) de los fotogramas de prueba (otras emociones).
+    # Usamos neutral y calm como referencia. Las demás emociones quedan para la prueba.
     es_ref = f["es_central"] & f["emocion"].isin(["neutral", "calm"])
     sonda = f["es_1fps"] & ~f["emocion"].isin(["neutral", "calm"])
     refs = {a: X[(es_ref & (f["actor"] == a)).to_numpy()] for a in sorted(f["actor"].unique())}
@@ -200,7 +200,7 @@ def verificacion(coste):
     ax.legend(fontsize=7.5, loc="lower right"); fig.tight_layout()
     fig.savefig(OUT / "ravdess_verificacion_roc.png", dpi=200); plt.close(fig)
 
-    # regla fijada a priori
+    # Aplicamos la regla de selección fijada antes de evaluar las entrevistas.
     df["coste_total"] = df["coste_gpu_s_por_cara"]
     mejor = df["tar_far0.01"].max()
     cand = df[df["tar_far0.01"] >= mejor - 0.005].sort_values("coste_total")

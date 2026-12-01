@@ -62,7 +62,7 @@ def main():
     perf = perf_rows()
     corpus = {c["id"]: c for c in json.loads((RES / "5_4/corpus_5_4.json").read_text(encoding="utf-8"))}
 
-    # ---- Vía A del 5.4: ASR + alineación + diarización (L4), por entrevista
+    # Tiempo en L4 por entrevista para transcripción, alineación y diarización de la Vía A (5.4).
     asr = defaultdict(dict)
     vram_asr = []
     for r in perf:
@@ -71,14 +71,14 @@ def main():
             if r["vram_pico_mb"]:
                 vram_asr.append(float(r["vram_pico_mb"]))
     asr_total = {i: sum(v.values()) for i, v in asr.items()}
-    # pico de memoria del LLM de la Vía A medido con nvidia-smi en Colab (5_5_vram); incluye la reserva de vLLM (90 %)
+    # El pico que registró nvidia-smi en Colab (5_5_vram) incluye el 90 % que reserva vLLM.
     vram_llm = {}
     for r in perf:
         if r["experimento"] == "5_5_vram" and r["etapa"] == "llm_local_fase2_v2":
             kv = dict(x.split("=", 1) for x in r["nota"].split(";") if "=" in x)
             vram_llm[r["archivo"].split(":")[0]] = round(float(kv["smi_pico_mb"]) / 1024, 2)
 
-    # ---- ejecuciones del 5.4
+    # Costes por ejecución del cuestionario (5.4).
     ej = []
     for cfg_dir in sorted((RES / "5_4/raw").iterdir()):
         cfg = cfg_dir.name
@@ -102,9 +102,9 @@ def main():
                            tokens_entrada=sum(c["tokens_entrada"] or 0 for c in cs),
                            tokens_salida_mas_razonamiento=sum((c["tokens_salida"] or 0) + (c.get("tokens_razonamiento") or 0) for c in cs),
                            llamadas=len(cs), reintentos=sum(c.get("reintentos") or 0 for c in cs))
-            # Se normaliza por la duración del medio, conservando por separado el tiempo de GPU y el de API.
+            # Pasamos ambos tiempos a segundos por minuto de entrevista y dejamos separados GPU y API.
             row["s_por_min"] = round((row["seg_api"] + row["seg_gpu"]) / mins, 3)
-            k = 60 / mins  # factor a una hora de entrevista
+            k = 60 / mins  # Escala el dato de esta entrevista a una hora.
             gpu_cost = row["seg_gpu"] / 3600 * GPU_L4 * k
             for esc, tag in ((ESC_INTRO, "intro"), (ESC_STD, "std")):
                 g = 0.0 if cfg.startswith("A") else gem_cost(row["tokens_entrada"], row["tokens_salida_mas_razonamiento"], esc) * k
@@ -116,7 +116,7 @@ def main():
         w.writeheader()
         w.writerows(ej)
 
-    # ---- tabla 5 parcial
+    # Resumen por configuración para la Tabla 5.
     val = {r["config"]: r for r in csv.DictReader((RES / "5_4/validez_json.csv").open(encoding="utf-8"))}
     t5 = []
     for cfg in ["A1", "A2", "A3", *CONFIGS_B]:
@@ -144,7 +144,7 @@ def main():
         w.writeheader()
         w.writerows(t5)
 
-    # ---- Figura 3: latencia por etapa (s por minuto de medio)
+    # Datos de la Figura 3, en segundos por minuto de medio.
     et = []
 
     def add(via, etapa, disp, vals, fuente, nota=""):
@@ -200,7 +200,7 @@ def main():
         w.writeheader()
         w.writerows(et)
 
-    # ---- disponibilidad del servicio
+    # Disponibilidad del servicio a partir de las llamadas registradas.
     disp = []
     for cfg in CONFIGS_B:
         cs = [c for p in sorted((RES / "5_4/raw" / cfg).glob("*/rep*.json"))
@@ -227,7 +227,7 @@ def main():
         w.writeheader()
         w.writerows(disp)
 
-    # ---- figura 3
+    # Figura 3.
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

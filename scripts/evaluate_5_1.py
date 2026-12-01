@@ -29,8 +29,8 @@ WER_SYSTEMS = {"via_a": ["via_a_asr", "via_a_known"], "whisper_small": ["whisper
                "via_b": ["via_b/run1"]}
 
 
-# Decisión del investigador (2026-11-06, discrepancia #46): estos dos audios de CALLHOME son ruido estacionario
-# (la Vía A no encuentra voz). El DER principal es con n = 18; con los 20 se da como sensibilidad.
+# En estos dos audios de CALLHOME solo hay ruido estacionario y la Vía A no detecta voz.
+# El DER principal usa los otros 18. Conservamos el cálculo con los 20 como análisis de sensibilidad (#46, 2026-11-06).
 AUDIO_SIN_VOZ = {"callhome_spa_01", "callhome_spa_16"}
 CON_SIN_VOZ = " · 20 archivos (incl. 2 sin voz)"
 
@@ -44,7 +44,7 @@ def via_b_incompleto(sysdir, fid):
         return None
     meta = json.loads(p.read_text(encoding="utf-8")).get("meta", {})
     bloques = meta.get("bloques", [])
-    # La comparación acústica excluye las salidas que solo cubren parte del archivo.
+    # Una salida parcial sesgaría la comparación acústica. La dejamos fuera.
     malos = [b["bloque"] for b in bloques if not b.get("json_valido") or b.get("error_api")]
     esperados = meta.get("estimacion_previa", {}).get("bloques", len(bloques))
     if malos or len(bloques) < esperados:
@@ -65,7 +65,7 @@ def hyp_text(sysdir, fid):
         return None
     d = json.loads(p.read_text(encoding="utf-8"))
     segs = d.get("segments", [])
-    if sysdir.startswith("via_b"):  # orden temporal por si Gemini desordena dentro de un bloque
+    if sysdir.startswith("via_b"):  # Gemini a veces devuelve los segmentos de un bloque fuera de orden.
         from arraigo.gemini_agentic import ts_to_seconds
         segs = sorted(segs, key=lambda s: (s.get("_bloque", 0), ts_to_seconds(s.get("timestamp_start")) or 0))
     return " ".join(s.get("text", "") for s in segs)
@@ -132,7 +132,7 @@ def main():
         w.writeheader()
         w.writerows(per_file)
 
-    # ---- resumen: tasa agregada + IC bootstrap por (dataset, sistema, métrica, config DER)
+    # Tasas agregadas e intervalos bootstrap por corpus, sistema, métrica y configuración DER.
     summary, groups = [], {}
     for r in per_file:
         cfg = r["config"] if r["metrica"] == "DER" else ""
@@ -166,7 +166,7 @@ def main():
         w.writeheader()
         w.writerows(summary)
 
-    # ---- Wilcoxon pareado Vía A vs Vía B (y vs Whisper small) por archivo
+    # Emparejamos resultados por archivo para la prueba de Wilcoxon.
     tests = []
     for met, kind, pairs in [("WER", "wer", [("via_a", "via_b"), ("via_a", "whisper_small")]),
                              ("DER", "der", [("via_a_known", "via_b_sin_reconciliar"),
@@ -185,7 +185,7 @@ def main():
             w.writeheader()
             w.writerows(tests)
 
-    # ---- estabilidad Vía B: run1..runN sobre la submuestra (WER y DER, configuración a)
+    # Estabilidad del WER y del DER (configuración a) en las repeticiones de la Vía B.
     stab, ids = [], _stability_ids()
     runs = sorted(p.name for p in (RAW / "via_b").glob("run*")) if (RAW / "via_b").exists() else []
     for run in runs:

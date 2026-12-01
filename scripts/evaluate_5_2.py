@@ -43,7 +43,7 @@ def via_b(name, field, fallback):
     maj, ties = {}, 0
     for i in ids:
         labs = [p.get(i) for p in passes]
-        if sum(x is not None for x in labs) < 3:  # el voto se calcula solo con las 3 pasadas completas
+        if sum(x is not None for x in labs) < 3:  # Para votar hacen falta las tres pasadas.
             continue
         lab, tie = majority(labs, fallback)
         maj[i], ties = lab, ties + tie
@@ -55,7 +55,7 @@ def evaluate(name, gold, systems, labels, task, summary, confusions=True):
     systems = {k: v for k, v in systems.items() if v}
     if not systems:
         return []
-    # Todos los sistemas de esta comparación usan los mismos ítems de referencia, incluso con lotes incompletos.
+    # Si falta un ítem en algún sistema, queda fuera de toda la comparación.
     common = sorted(set(gold).intersection(*[set(v) for v in systems.values()]))
     g = [gold[i] for i in common]
     for sname, pred in systems.items():
@@ -86,10 +86,10 @@ def main():
     vb_t, vb_t_passes, ties_t = via_b("tass_sub", "sentiment", "NEU")
     vb_e, vb_e_passes, ties_e = via_b("emoevent", "emotion", "Neutral")
 
-    # 1) test completos: Vía A y nlptown (a)
+    # Conjuntos de prueba completos para la Vía A y nlptown (a).
     evaluate("tass_test_completo", tass, {"via_a": va_t, "nlptown_es": nt}, POL, "polaridad", summary)
     evaluate("emoevent_test", emo, {"via_a": va_e}, EMO, "emocion", summary)
-    # 2) submuestra TASS: todos los sistemas sobre el mismo conjunto
+    # En la submuestra de TASS comparamos todos los sistemas.
     sub_gold = {i: tass[i] for i in tass_sub_ids}
     sub = lambda d: {i: v for i, v in d.items() if i in tass_sub_ids}  # noqa: E731
     sys_sub = {"via_a": sub(va_t), "nlptown_es": sub(nt), "nlptown_puente_en": pb, "via_b": vb_t}
@@ -97,7 +97,7 @@ def main():
     if vb_e:
         evaluate("emoevent_test", emo, {"via_a": va_e, "via_b": vb_e}, EMO, "emocion", summary)
 
-    # 3) McNemar y kappa A–B (sobre ítems comunes)
+    # McNemar y kappa para A y B sobre los ítems compartidos.
     for name, gold, a, b, labs, task in (("tass_sub1000", sub_gold, sub(va_t), vb_t, POL, "polaridad"),
                                          ("emoevent_test", emo, va_e, vb_e, EMO, "emocion")):
         ids = sorted(set(gold) & set(a) & set(b))
@@ -119,7 +119,7 @@ def main():
                         **am.mcnemar([sub_gold[i] for i in ids], [sys_sub["via_a"][i] for i in ids],
                                      [sys_sub[other][i] for i in ids])})
 
-    # 4) estabilidad de la Vía B entre pasadas
+    # Estabilidad entre pasadas de la Vía B.
     for name, passes, labs, ties in (("tass_sub1000", vb_t_passes, POL, ties_t), ("emoevent_test", vb_e_passes, EMO, ties_e)):
         if len(passes) == 3 and all(passes):
             ids = sorted(set(passes[0]) & set(passes[1]) & set(passes[2]))
@@ -128,7 +128,7 @@ def main():
                          "pct_identicos_3": round(100 * np.mean([len(set(m)) == 1 for m in mat]), 2),
                          "n_empates_3_distintas": ties})
 
-    # 5) confianza (puente de traducción y robertuito)
+    # Confianza del puente de traducción y de robertuito.
     for fname, label, col in (("nlptown_es_tass.csv", "nlptown_es (TASS completo)", "conf_estrella"),
                               ("nlptown_puente_en_tass_sub.csv", "nlptown_puente_en (submuestra)", "conf_estrella"),
                               ("via_a_tass.csv", "via_a robertuito (TASS completo)", "conf_polaridad")):
@@ -138,7 +138,7 @@ def main():
             conf.append({"sistema": label, "n": len(c), "confianza_media": round(float(c.mean()), 4),
                          "pct_por_debajo_0.5": round(100 * float(np.mean(c < 0.5)), 2)})
 
-    # 6) 100 segmentos: Vía A frente a Vía B y estabilidad (sin anotación humana, #58); humanos solo si existen
+    # Sobre los 100 segmentos medimos concordancia y estabilidad. Si hay anotaciones humanas, se comparan aparte (#58).
     segment_agreement(kap, summary, stab)
 
     for rows, fn in ((summary, "metrics_summary.csv"), (mcn, "mcnemar.csv"), (kap, "kappa.csv"),
@@ -172,7 +172,7 @@ def segment_agreement(kap, summary, stab):
     va = read(RAW / "via_a_segmentos.csv")
     vb_p, pas_p, ties_p = via_b("segmentos", "sentiment", "NEU")
     vb_e, pas_e, ties_e = via_b("segmentos", "emotion", "Neutral")
-    # Vía A frente a Vía B: se calcula siempre (decisión del investigador, #58: no hay anotación humana)
+    # Podemos calcular el acuerdo entre A y B aunque falten anotaciones humanas (#58).
     for task, field_a, vb, passes, labs, ties in (("polaridad", "polaridad", vb_p, pas_p, POL, ties_p),
                                                    ("emocion", "emocion", vb_e, pas_e, EMO, ties_e)):
         a = by_id(va, field_a)

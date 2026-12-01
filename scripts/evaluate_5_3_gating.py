@@ -38,8 +38,8 @@ from arraigo import facial_gating as fg  # noqa: E402
 RAW = Path("results/5_3/raw")
 OUT = Path("results/5_3")
 VIDEOS = ["irene_villa", "sara_baras", "garcia_montero"]
-# Corpus de TV (DECIDIDO POR EL INVESTIGADOR, #70): solo las 3 entrevistas de plató de "Las tres puertas".
-# Las 3 primeras piezas (maruja_torres, nina_pastori, ibanez) se procesaron pero quedan fuera del análisis.
+# El análisis se limita a tres entrevistas de plató de «Las tres puertas» (#70).
+# También se procesaron maruja_torres, nina_pastori e ibanez, que quedan fuera de esta comparación.
 GRUPOS = {"PRINCIPAL": VIDEOS}
 MODELOS = ["VGG-Face", "Facenet512", "ArcFace"]
 EMO7 = fg.EMOCIONES
@@ -104,7 +104,7 @@ def decisiones(v):
     d = fg.decidir_fotogramas(caras, emb, R, UMB["opencv|ArcFace"])
     d["acepta"] = d["decision"] == "sujeto"
     out["c_opencv_ArcFace"] = d
-    # (d) voto 2 de 3 sobre retinaface
+    # (d) Aceptamos el fotograma si dos modelos verifican la misma cara detectada por RetinaFace.
     c = ret.copy()
     votos = sum((dist_ret[m] <= UMB[f"retinaface|{m}"]).astype(int) for m in MODELOS)
     c["votos"], c["d_arc"] = votos, dist_ret["ArcFace"]
@@ -117,7 +117,7 @@ def decisiones(v):
             f.update(emo_dominante=best.emo_dominante, emo_conf=best.emo_conf, face_idx=int(best.face_idx))
         filas.append(f)
     out["d_retina_voto"] = pd.DataFrame(filas)
-    # (e) verificación + seguimiento entre segundos
+    # (e) Tras verificar la cara, la seguimos dentro del mismo plano.
     fc = RAW / v / "cortes_plano.csv"
     if not fc.exists():
         fg.cortes_de_plano(pd.read_csv(f"data/5_3/frames/{v}/frames.csv"), f"data/5_3/frames/{v}").to_csv(fc, index=False)
@@ -136,7 +136,7 @@ def decisiones(v):
                          face_idx=int(best.face_idx))
             filas.append(f)
         out[f"e_retina_{m}_seguim"] = pd.DataFrame(filas)
-    # (f) resolución completa
+    # (f) Repetimos la verificación con los fotogramas a resolución completa.
     rf = Path("results/5_3/raw_full") / v
     if (rf / "faces_retinaface.csv").exists():
         cf = pd.read_csv(rf / "faces_retinaface.csv")
@@ -176,7 +176,7 @@ def metricas(df):
     acc = df[df.acepta]
     ret = pos.acepta.mean() if len(pos) else np.nan
     prec = acc.verdad.isin(POS).mean() if len(acc) else np.nan
-    # estricta: además, la emoción se leyó sobre una cara (no la imagen entera por fallo de detección, #65)
+    # En la precisión estricta, clasificar la imagen entera no cuenta como acierto (#65).
     entera = acc["imagen_entera"].eq(True) if "imagen_entera" in acc else pd.Series(False, index=acc.index)
     prec_e = (acc.verdad.isin(POS) & ~entera).mean() if len(acc) else np.nan
     return {"retencion_sujeto": ret, "rechazo_intrusos": 1 - intr.acepta.mean() if len(intr) else np.nan,
