@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 
 from arraigo import perf
 from arraigo.audio import duration_seconds
+from arraigo.instructions import instruction
 
 MODEL = "gemini-3.8-flash"  # gemini-2.5-flash (el del TFG) está retirado para cuentas nuevas (404, 2026-10-30)
 CHUNK_MIN = 5
@@ -55,19 +56,7 @@ class Phase1Response(BaseModel):
 
 
 def prompt_f1(start_min, end_min):
-    """Prompt literal del script 5."""
-    return (
-        f"Eres un experto en lingüística trabajando para el proyecto ArraigoAI-CM. "
-        f"Escucha este audio y céntrate ÚNICAMENTE en el fragmento que va desde el minuto {start_min}:00 hasta el minuto {end_min}:00. "
-        f"IMPORTANTE: Si en el intervalo de {start_min}:00 a {end_min}:00 el audio ya ha terminado o solo hay silencio, DEBES devolver una lista de 'segments' completamente vacía []. No transcribas otras partes del audio.\n\n"
-        "Para este fragmento de tiempo, realiza las siguientes tareas y devuelve el resultado ESTRICTAMENTE en el formato JSON definido:\n"
-        "1. Transcribe el audio en español.\n"
-        "2. Identifica a los hablantes (SPEAKER_01, SPEAKER_02, etc.).\n"
-        "3. Genera timestamps precisos relativos al inicio del audio.\n"
-        "4. Analiza el sentimiento (POS, NEG, NEU) y da un score de confianza (0-100).\n"
-        "5. Analiza las emociones de Ekman dominantes y probabilidad (0-100).\n"
-        "6. Extrae hasta 5 palabras clave por segmento."
-    )
+    return instruction("transcription", start_min=start_min, end_min=end_min)
 
 
 _TS = re.compile(r"^\s*(?:(\d+):)?(\d{1,3}):(\d{1,2}(?:[.,]\d+)?)\s*$")
@@ -163,6 +152,8 @@ def run(audio_path, out_dir, model=MODEL, chunk_min=CHUNK_MIN, temperature=0.1, 
     est = estimate_tokens(dur, chunk_min)
     if dry_run:
         return {"uri": uri, "duracion_s": dur, **est}
+
+    prompt_f1(0, chunk_min)
 
     from google import genai
     from google.genai import types

@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from arraigo import perf
-from arraigo.survey_prompts import A3_SUFFIX, fase2_v2, transcript_from_cache
+from arraigo.survey_prompts import a3_suffix, fase2_v2, transcript_from_cache
 from arraigo.survey_schemas import Phase2ResponseV2, validate_v2
 
 RAW = Path("results/5_4/raw")
@@ -81,7 +81,7 @@ def run(llm, config, eid, cache_segments, reps=5):
         path = RAW / config / eid / f"rep{k}.json"
         if path.exists():
             continue
-        prompt = fase2_v2(transcript) + ("" if CONSTRAINED[config] else A3_SUFFIX)
+        prompt = fase2_v2(transcript) + ("" if CONSTRAINED[config] else a3_suffix())
         perf.reset_vram_peak()
         t0 = time.perf_counter()
         out = llm.chat([{"role": "user", "content": prompt}], _sampling(CONSTRAINED[config], seed=k), use_tqdm=False)[0]

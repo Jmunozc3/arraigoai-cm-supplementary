@@ -128,12 +128,13 @@ def run_b1(client, audio, eid, k):
 def run_b4(client, audio, eid, k):
     from google.genai import types
     from arraigo.audio import duration_seconds
+    end_min = math.ceil(duration_seconds(audio) / 60)
+    prompt = prompt_f1(0, end_min)
     f = client.files.upload(file=str(audio))
     while f.state.name == "PROCESSING":
         time.sleep(2)
         f = client.files.get(name=f.name)
-    end_min = math.ceil(duration_seconds(audio) / 60)
-    rec = _call(client, [f, prompt_f1(0, end_min)], Phase1Response, 0.1)
+    rec = _call(client, [f, prompt], Phase1Response, 0.1)
     perf.log("5_4_B4", "gemini_fase1_unica", eid, rec["segundos"], tokens_entrada=rec.get("tokens_entrada", ""),
              tokens_salida=(rec.get("tokens_salida") or 0) + (rec.get("tokens_razonamiento") or 0),
              nota=f"finish={rec.get('finish_reason')}")

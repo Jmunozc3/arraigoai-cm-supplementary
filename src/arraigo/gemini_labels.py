@@ -16,6 +16,7 @@ from typing import List, Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from arraigo import perf
+from arraigo.instructions import instruction
 from arraigo.gemini_agentic import MODEL
 
 # Decisión del investigador (2026-11-05): gemini-3.8-flash (el del 5.1) estaba saturado en el nivel gratuito
@@ -38,16 +39,6 @@ class LabelItem(BaseModel):
 class LabelResponse(BaseModel):
     items: List[LabelItem] = Field(description="Una entrada por cada texto recibido, en el mismo orden.")
 
-
-PROMPT = (
-    "Eres un experto en lingüística trabajando para el proyecto ArraigoAI-CM. "
-    "Recibirás una lista de textos en español, cada uno con su id. Para CADA texto, sin omitir ninguno:\n"
-    "1. Analiza el sentimiento (POS, NEG, NEU).\n"
-    "2. Analiza la emoción de Ekman dominante (Alegría, Tristeza, Enfado, Miedo, Sorpresa, Disgusto) "
-    "o Neutral si no hay una emoción clara.\n"
-    "Devuelve el resultado ESTRICTAMENTE en el formato JSON definido, copiando cada id exactamente.\n\n"
-    "Textos:\n"
-)
 
 
 from arraigo.gemini_agentic import DailyQuotaExhausted, is_daily_quota as _is_daily_quota  # noqa: E402,F401
@@ -84,6 +75,7 @@ def _relaxed_safety():
 def classify_batch(client, items, model=MODEL_5_2, temperature=TEMPERATURE, max_invalid=3):
     """items: lista de {id, texto}. Devuelve (dict id -> {sentiment, emotion}, registro del lote)."""
     from google.genai import types
+    instructions = instruction("affect")
     payload = json.dumps([{"id": it["id"], "texto": it["texto"]} for it in items], ensure_ascii=False)
     config = types.GenerateContentConfig(response_mime_type="application/json", response_schema=LabelResponse,
                                          temperature=temperature)
@@ -91,7 +83,7 @@ def classify_batch(client, items, model=MODEL_5_2, temperature=TEMPERATURE, max_
     rec = {"n": len(items), "reintentos_api": 0, "errores_api": [], "respuestas_invalidas": 0, "motivos_invalidas": []}
     t0 = time.perf_counter()
     for _ in range(max_invalid):
-        r = _call(client, model, PROMPT + payload, config, rec)
+        r = _call(client, model, instructions + payload, config, rec)
         u = r.usage_metadata
         rec["tokens_entrada"] = rec.get("tokens_entrada", 0) + (u.prompt_token_count or 0)
         rec["tokens_salida"] = rec.get("tokens_salida", 0) + (u.candidates_token_count or 0)
